@@ -360,6 +360,7 @@ class DmsfFile < ApplicationRecord
     file.notification = RedmineDmsf.dmsf_default_notifications?
     if file.save && last_revision
       new_revision = last_revision.dup
+      new_revision.onlyoffice_key = nil
       new_revision.name = filename
       new_revision.title = File.basename(filename, '.*')
       new_revision.dmsf_file = file
