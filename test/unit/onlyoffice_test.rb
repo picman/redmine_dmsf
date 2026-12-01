@@ -125,7 +125,8 @@ class OnlyOfficeTest < ActiveSupport::TestCase
   test 'rejects malformed callback bodies and unsigned tokens for another operation' do
     ['', 'secret'].each do |secret|
       RedmineDmsf.stubs(:onlyoffice_jwt_secret).returns(secret)
-      [[], nil, 'invalid'].each do |body|
+      empty_arr = []
+      [empty_arr, nil, 'invalid'].each do |body|
         request = Struct.new(:raw_post, :headers).new(body.to_json, {})
         assert_raises(RedmineDmsf::OnlyOffice::InvalidToken) { RedmineDmsf::OnlyOffice.callback_payload(request) }
       end

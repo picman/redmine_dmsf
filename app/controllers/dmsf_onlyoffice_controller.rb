@@ -251,6 +251,7 @@ class DmsfOnlyofficeController < ApplicationController
               'A newer DMSF revision was created while the ONLYOFFICE editor was open'
       end
       raise RedmineDmsf::OnlyOffice::Error, 'The DMSF file is locked by another user' if file.locked_for_user?
+
       source.reload
       unless source.visible? && source.file.attached? &&
              RedmineDmsf::OnlyOffice.document_key(file, source) == claims['key']
@@ -316,7 +317,7 @@ class DmsfOnlyofficeController < ApplicationController
     unless extension.is_a?(String) && extension.match?(/\A[a-zA-Z0-9]{1,16}\z/) &&
            RedmineDmsf::OnlyOffice.viewable?("document.#{extension}") &&
            RedmineDmsf::OnlyOffice.document_type("document.#{extension}") ==
-             RedmineDmsf::OnlyOffice.document_type(source.name)
+           RedmineDmsf::OnlyOffice.document_type(source.name)
       raise RedmineDmsf::OnlyOffice::Error, 'Unsupported callback document format'
     end
 

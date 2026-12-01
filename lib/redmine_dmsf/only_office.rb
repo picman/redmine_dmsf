@@ -1,5 +1,22 @@
 # frozen_string_literal: true
 
+# Redmine plugin for Document Management System "Features"
+#
+# Marco Tenti <tentimarco0@gmail.com>, Karel Pičman <karel.picman@kontron.com>
+#
+# This file is part of Redmine DMSF plugin.
+#
+# Redmine DMSF plugin is free software: you can redistribute it and/or modify it under the terms of the GNU General
+# Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any
+# later version.
+#
+# Redmine DMSF plugin is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
+# the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+# more details.
+#
+# You should have received a copy of the GNU General Public License along with Redmine DMSF plugin. If not, see
+# <https://www.gnu.org/licenses/>.
+
 require 'base64'
 require 'digest'
 require 'json'
@@ -176,6 +193,7 @@ module RedmineDmsf
           validate_callback_operation!(decoded)
           payload = decoded['payload']
           raise InvalidToken, 'Missing callback payload in ONLYOFFICE JWT header' unless payload.is_a?(Hash)
+
           validate_callback_operation!(payload)
 
           return payload.deep_stringify_keys
@@ -329,9 +347,9 @@ module RedmineDmsf
       def validate_callback_operation!(payload)
         raise InvalidToken, 'Invalid callback token payload' unless payload.is_a?(Hash)
 
-        if payload['operation'].present? && payload['operation'] != 'callback'
-          raise InvalidToken, 'Unexpected ONLYOFFICE token operation'
-        end
+        return unless payload['operation'].present? && payload['operation'] != 'callback'
+
+        raise InvalidToken, 'Unexpected ONLYOFFICE token operation'
       end
 
       def base64url(value)

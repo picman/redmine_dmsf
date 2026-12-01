@@ -2,7 +2,7 @@
 
 # Redmine plugin for Document Management System "Features"
 #
-# Karel Pičman <karel.picman@kontron.com>
+# Marco Tenti <tentimarco0@gmail.com>, Karel Pičman <karel.picman@kontron.com>
 #
 # This file is part of Redmine DMSF plugin.
 #
@@ -40,4 +40,5 @@ module ProbeTransport
     io
   end
 end
-RedmineDmsf::OnlyOffice.singleton_class.prepend(ProbeTransport)
+
+RedmineDmsf::OnlyOffice.singleton_class.prepend ProbeTransport
