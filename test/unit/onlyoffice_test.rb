@@ -52,6 +52,31 @@ class OnlyOfficeTest < ActiveSupport::TestCase
     end
   end
 
+  test 'rejects non-object JWT headers and payloads' do
+    [[], nil, 'invalid'].each do |value|
+      token = RedmineDmsf::OnlyOffice.jwt_encode(value, 'secret')
+      assert_raises(RedmineDmsf::OnlyOffice::InvalidToken) do
+        RedmineDmsf::OnlyOffice.jwt_decode(token, 'secret')
+      end
+      segments = token.split('.')
+      segments[0] = Base64.urlsafe_encode64(value.to_json, padding: false)
+      assert_raises(RedmineDmsf::OnlyOffice::InvalidToken) do
+        RedmineDmsf::OnlyOffice.jwt_decode(segments.join('.'), 'secret')
+      end
+    end
+  end
+
+  test 'document keys are stable within an installation and distinct across installations' do
+    file = Struct.new(:id).new(5)
+    revision = Struct.new(:id, :checksum).new(7, 'MD5:identical-content')
+    RedmineDmsf::OnlyOffice.stubs(:storage_secret).returns('installation-one')
+    first = RedmineDmsf::OnlyOffice.document_key(file, revision)
+    assert_equal first, RedmineDmsf::OnlyOffice.document_key(file, revision)
+    RedmineDmsf::OnlyOffice.stubs(:storage_secret).returns('installation-two')
+    assert_not_equal first, RedmineDmsf::OnlyOffice.document_key(file, revision)
+    assert_operator first.length, :<=, 128
+  end
+
   test 'uses the supplied session key in the editor configuration' do
     revision = Struct.new(:name).new('example.docx')
     user = Struct.new(:id, :name, :language).new(7, 'Editor', 'en')
@@ -87,13 +112,55 @@ class OnlyOfficeTest < ActiveSupport::TestCase
   test 'decodes a signed callback payload from the authorization header' do
     payload = { 'key' => 'document-key', 'status' => 4 }
     token = RedmineDmsf::OnlyOffice.jwt_encode({ payload: payload }, 'secret')
-    request = Struct.new(:raw_post, :headers).new(payload.to_json, { 'Authorization' => "Bearer #{token}" })
+    body = payload.merge('status' => 2, 'url' => 'https://untrusted.example/file.docx')
+    request = Struct.new(:raw_post, :headers).new(body.to_json, { 'Authorization' => "Bearer #{token}" })
 
     RedmineDmsf.stubs(:onlyoffice_jwt_secret).returns('secret')
     RedmineDmsf.stubs(:onlyoffice_jwt_algorithm).returns('HS256')
     RedmineDmsf.stubs(:onlyoffice_jwt_header).returns('Authorization')
 
     assert_equal payload, RedmineDmsf::OnlyOffice.callback_payload(request)
+  end
+
+  test 'rejects malformed callback bodies and unsigned tokens for another operation' do
+    ['', 'secret'].each do |secret|
+      RedmineDmsf.stubs(:onlyoffice_jwt_secret).returns(secret)
+      [[], nil, 'invalid'].each do |body|
+        request = Struct.new(:raw_post, :headers).new(body.to_json, {})
+        assert_raises(RedmineDmsf::OnlyOffice::InvalidToken) { RedmineDmsf::OnlyOffice.callback_payload(request) }
+      end
+    end
+    RedmineDmsf.stubs(:onlyoffice_jwt_secret).returns('')
+    request = Struct.new(:raw_post, :headers).new({ operation: 'command' }.to_json, {})
+    assert_raises(RedmineDmsf::OnlyOffice::InvalidToken) { RedmineDmsf::OnlyOffice.callback_payload(request) }
+  end
+
+  test 'rejects callback JWTs for another operation and malformed header payloads' do
+    RedmineDmsf.stubs(:onlyoffice_jwt_secret).returns('secret')
+    RedmineDmsf.stubs(:onlyoffice_jwt_algorithm).returns('HS256')
+    RedmineDmsf.stubs(:onlyoffice_jwt_header).returns('Authorization')
+    payload = { key: 'document-key', status: 2, operation: 'command' }
+    token = RedmineDmsf::OnlyOffice.jwt_encode(payload, 'secret')
+    request = Struct.new(:raw_post, :headers).new({ token: token }.to_json, {})
+    assert_raises(RedmineDmsf::OnlyOffice::InvalidToken) { RedmineDmsf::OnlyOffice.callback_payload(request) }
+
+    [{ operation: 'command', payload: {} }, { payload: payload }, { payload: [] }].each do |claims|
+      token = RedmineDmsf::OnlyOffice.jwt_encode(claims, 'secret')
+      request = Struct.new(:raw_post, :headers).new('{}', { 'Authorization' => "Bearer #{token}" })
+      assert_raises(RedmineDmsf::OnlyOffice::InvalidToken) { RedmineDmsf::OnlyOffice.callback_payload(request) }
+    end
+  end
+
+  test 'rejects download URLs outside the configured Document Server origins' do
+    RedmineDmsf.stubs(:onlyoffice_document_server_url).returns('https://office.example.test')
+    RedmineDmsf.stubs(:onlyoffice_document_server_internal_url).returns('')
+    Net::HTTP.expects(:new).never
+    ['http://unrelated.example/file', 'http://office.example.test/file',
+     'https://office.example.test:8443/file'].each do |url|
+      assert_raises(RedmineDmsf::OnlyOffice::InvalidDownloadUrl) do
+        RedmineDmsf::OnlyOffice.download_to_tempfile(url)
+      end
+    end
   end
 
   test 'rewrites reverse proxy base paths without duplicating them' do

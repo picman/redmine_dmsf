@@ -158,8 +158,7 @@ Configure the integration in **Administration → Plugins → DMSF → Configure
 * If the official `onlyoffice_redmine` plugin is installed, DMSF can reuse its server, JWT, internal URL, and TLS settings.
 * Leave `office_bin` empty when LibreOffice PDF previews are no longer required.
 
-After installing or updating, run the plugin migrations for revision keys, collaborative sessions, recovery copies,
-history archives and document operations:
+After installing, don't forget to run the plugin migration so the callback can record an idempotency key for each saved DMSF revision:
 
 ```
 RAILS_ENV=production bundle exec rake redmine:plugins:migrate NAME=redmine_dmsf
@@ -168,18 +167,22 @@ RAILS_ENV=production bundle exec rake redmine:plugins:migrate NAME=redmine_dmsf
 The Document Server must be able to download signed DMSF URLs and POST callbacks to Redmine. Redmine must be able to
 download the saved file URL returned by the Document Server.
 
-DMSF persists the final ONLYOFFICE callback (status `2`) as a new revision. Force-save callbacks (`6`) are acquired as
-bounded recovery snapshots, separate from revision history. Collaborators editing the same revision share one document
-key; duplicate final callbacks create only one revision. If the current revision, lock or permissions have changed,
-the received work is retained for explicit recovery. Submitted PDF forms are kept separately from their template.
+DMSF saves the final ONLYOFFICE callback (status `2`) as a new revision after the editing session closes.
+Close the editor in all open tabs to finish a collaborative session. Force-save is disabled; intermediate
+force-save callbacks do not create DMSF revisions. Repeated final callbacks create only one revision.
+If a newer DMSF revision or a change to the source content is detected at save time, the callback returns an error.
+Current permissions and DMSF locks are checked again before publishing. Edited bytes are uploaded to Active Storage
+before the revision is committed, and a supported format change updates the new revision's filename and content type.
 
-Optional minor-revision retention has an enable checkbox and a configurable limit (default **100**, initially disabled).
-It applies to DMSF minor/patch revisions from all sources and always preserves major releases. Editing bases and
-approval-related revisions are protected. The editor also provides history, comparisons, restoration, save-copy,
-rename, approved PDF publication, controlled templates and separate comment/review/form permissions.
+The integration uses one controller and four endpoints, with no additional ONLYOFFICE models or tables.
+The existing `onlyoffice_key` column and unique index on DMSF revisions provide callback deduplication.
+Recovery dashboards, force-save snapshots, document templates, embedded history and revision retention are outside
+this minimal integration.
 
-See [ONLYOFFICE operation and local validation](doc/onlyoffice.md) for settings, recovery, collaboration semantics,
-limitations, migration instructions and the test checklist.
+When switching from the extended implementation, finish all open editing sessions first. The complete extended
+version is preserved on the `onlyoffice-with-more-options` branch. Existing auxiliary tables, recovery files and
+settings are not deleted automatically; the minimal integration does not read or manage them. Keep a database and
+storage backup if they contain work that still needs to be recovered with the extended version.
 
 ## Usage
 
