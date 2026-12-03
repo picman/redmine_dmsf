@@ -26,7 +26,7 @@ module RedmineDmsf
     # PDF
     module PdfPatch
       # Image types that RBPDF can embed
-      EMBEDDABLE_IMAGE_TYPES = %w(image/gif image/jpeg image/png image/webp).freeze
+      EMBEDDABLE_IMAGE_TYPES = %w[image/gif image/jpeg image/png image/webp].freeze
 
       ##################################################################################################################
       # Overridden methods
@@ -34,10 +34,13 @@ module RedmineDmsf
       def get_image_filename(attrname)
         if attrname =~ %r{/dmsf/files/(\d+)/}
           file = DmsfFile.find_by(id: Regexp.last_match(1))
-          if file&.last_revision
-            filename = file.last_revision.file&.blob&.filename
-            return unless filename
+          if file&.last_revision&.file&.attached?
             return unless file.visible?(User.current)
+
+            # Get the persistent file path from ActiveStorage
+            attached_file = file.last_revision.file
+            filename = attached_file.service.send(:path_for, attached_file.key)
+            return unless filename && File.exist?(filename)
 
             content_type = File.open(filename) { |f| Marcel::MimeType.for(f) }
             return filename if EMBEDDABLE_IMAGE_TYPES.include?(content_type)
