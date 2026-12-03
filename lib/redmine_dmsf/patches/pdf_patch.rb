@@ -34,16 +34,16 @@ module RedmineDmsf
       def get_image_filename(attrname)
         if attrname =~ %r{/dmsf/files/(\d+)/}
           file = DmsfFile.find_by(id: Regexp.last_match(1))
-          if file&.last_revision&.file&.attached?
+          revision_file = file&.last_revision&.file
+          if revision_file&.attached?
             return unless file.visible?(User.current)
 
             # Get the persistent file path from ActiveStorage
-            attached_file = file.last_revision.file
-            filename = attached_file.service.send(:path_for, attached_file.key)
+            filename = revision_file.service.send(:path_for, revision_file.key)
             return unless filename && File.exist?(filename)
 
             content_type = File.open(filename) { |f| Marcel::MimeType.for(f) }
-            return filename if EMBEDDABLE_IMAGE_TYPES.include?(content_type)
+            filename if EMBEDDABLE_IMAGE_TYPES.include?(content_type)
           end
         else
           super
