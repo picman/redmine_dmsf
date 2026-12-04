@@ -40,7 +40,7 @@ class PdfPatchTest < RedmineDmsf::Test::UnitTest
 
     assert_not_nil result
     # Result should be a path that includes the filename
-    assert result.include?("#{@gif_file.id}")
+    assert result.include?(@gif_file.id.to_s)
     # Result should be a valid file path
     assert File.exist?(result)
   end
