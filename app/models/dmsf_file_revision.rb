@@ -359,26 +359,28 @@ class DmsfFileRevision < ApplicationRecord
   end
 
   def delete_source_revision
-    derived_revisions = []
-    DmsfFileRevision.where(source_dmsf_file_revision_id: id).find_each do |d|
-      # Derived revision without its own file
-      derived_revisions << d unless d.shared_file.attached?
+    sr = source_dmsf_file_revision_id
+    derived_revision = nil
+    DmsfFileRevision.where(source_dmsf_file_revision_id: id)
+                    .order(created_at: :asc, id: :asc).each_with_index do |d, i|
+      # Derived revision without its own file, only for the first descendant
+      derived_revision = d unless d.shared_file.attached? && i.zero?
       # Replace the source revision
-      d.source_revision = source_revision
+      d.source_dmsf_file_revision_id = sr
+      sr = d.id # Just in case of another child revision
       d.save!
     end
     return unless shared_file.attached?
 
-    if derived_revisions.empty?
+    if derived_revision
+      # Move the shared file to an unattached derived revision
+      derived_revision.shared_file.attach shared_file.blob
+      shared_file.detach
+    else
       # Remove the file from Xapian index
       RemoveFromIndexJob.schedule file.blob.key if file.blob.metadata['xapian'] && RedmineDmsf.xapian_available
       # Remove the file
       shared_file.purge if RedmineDmsf.physical_file_delete?
-    else
-      # Move the shared file to an unattached derived revision
-      d = derived_revisions.first
-      d.shared_file.attach shared_file.blob
-      shared_file.detach
     end
   end
 
