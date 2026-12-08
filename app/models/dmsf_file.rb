@@ -174,7 +174,7 @@ class DmsfFile < ApplicationRecord
   end
 
   def last_revision
-    @last_revision ||= deleted? ? dmsf_file_revisions.first : dmsf_file_revisions.visible.first
+    deleted? ? dmsf_file_revisions.first : dmsf_file_revisions.visible.first
   end
 
   def visible?(user = User.current)
