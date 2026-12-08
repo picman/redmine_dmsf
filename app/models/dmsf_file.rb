@@ -173,8 +173,9 @@ class DmsfFile < ApplicationRecord
     RedmineDmsf.only_approval_zero_minor_version? ? last_revision.minor_version&.zero? : true
   end
 
-  def last_revision
-    deleted? ? dmsf_file_revisions.first : dmsf_file_revisions.visible.first
+  def last_revision(force_refresh: false)
+    @last_revision = nil if force_refresh
+    @last_revision ||= deleted? ? dmsf_file_revisions.first : dmsf_file_revisions.visible.first
   end
 
   def visible?(user = User.current)
@@ -323,7 +324,7 @@ class DmsfFile < ApplicationRecord
   end
 
   def move_to(project, folder)
-    unless last_revision
+    unless last_revision(force_refresh: true)
       errors.add :base, l(:error_at_least_one_revision_must_be_present)
       Rails.logger.error l(:error_at_least_one_revision_must_be_present)
       return false
