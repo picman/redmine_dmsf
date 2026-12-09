@@ -323,6 +323,8 @@ class DmsfFile < ApplicationRecord
   end
 
   def move_to(project, folder)
+    # We need to refresh the last revision here #59
+    self.last_revision = nil
     unless last_revision
       errors.add :base, l(:error_at_least_one_revision_must_be_present)
       Rails.logger.error l(:error_at_least_one_revision_must_be_present)

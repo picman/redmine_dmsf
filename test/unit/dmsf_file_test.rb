@@ -387,4 +387,21 @@ class DmsfFileTest < RedmineDmsf::Test::UnitTest
     url = view_dmsf_file_url(@file1, options)
     assert_equal url, @file1.view_url(options)
   end
+
+  def test_last_revision_move
+    dmsf_file_a = DmsfFile.find(1)
+    dmsf_file_b = DmsfFile.find(1)
+    # Initialize the last revision variable
+    dmsf_file_a.last_revision
+    dmsf_file_b.last_revision
+    # Move the same file twice to create two new revision
+    assert dmsf_file_a.move_to(@project2, nil)
+    assert dmsf_file_b.move_to(@project2, nil)
+    revisions = DmsfFileRevision.where(dmsf_file_id: 1).all.to_a
+    assert_equal 3, revisions.size
+    # Source revisions must keep the consequence 0 <- 1 <- 2
+    assert_nil revisions[0].source_dmsf_file_revision_id
+    assert_equal revisions[0].id, revisions[1].source_dmsf_file_revision_id
+    assert_equal revisions[1].id, revisions[2].source_dmsf_file_revision_id
+  end
 end
