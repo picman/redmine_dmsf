@@ -85,6 +85,30 @@ class DmsfFileRevisionTest < RedmineDmsf::Test::UnitTest
     assert_nil DmsfFileRevision.find_by(id: @revision13.id)
   end
 
+  def test_minor_limit_keeps_majors_and_content_inherited_from_an_expired_minor
+    RedmineDmsf.stubs(:minor_revision_limit).returns(1)
+    original = @revision1.file.download
+    User.current = @revision1.user
+    minor = @revision1.clone
+    minor.minor_version = 1
+    minor.shared_file.attach(io: StringIO.new('minor content'), filename: minor.name)
+    minor.save!
+
+    major = minor.clone
+    major.major_version = 2
+    major.minor_version = 0
+    major.save!
+    latest = major.clone
+    latest.minor_version = 1
+    latest.save!
+
+    assert_not DmsfFileRevision.exists?(minor.id)
+    assert_equal original, @revision1.reload.file.download
+    assert_equal 'minor content', major.reload.file.download
+    assert_equal 'minor content', latest.reload.file.download
+    assert_equal [latest.id], latest.dmsf_file.dmsf_file_revisions.visible.minor_versions.pluck(:id)
+  end
+
   def test_invalid_filename_extension
     with_settings(attachment_extensions_allowed: 'txt') do
       r1 = DmsfFileRevision.new

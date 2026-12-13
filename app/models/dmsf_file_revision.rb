@@ -36,8 +36,9 @@ class DmsfFileRevision < ApplicationRecord
   has_many :dmsf_workflow_step_assignment, dependent: :destroy
 
   before_create :lock_parent_file
-  before_destroy :delete_source_revision
+  before_destroy :delete_source_revision, prepend: true
   after_save :update_parent_folder
+  after_save :prune_minor_revisions, if: :saved_change_to_id?
 
   STATUS_DELETED = 1
   STATUS_ACTIVE = 0
@@ -45,6 +46,7 @@ class DmsfFileRevision < ApplicationRecord
   PATCH_VERSION = 1
   MINOR_VERSION = 2
   MAJOR_VERSION = 3
+  EMPTY_VERSION_COMPONENTS = [nil, 0, -' '.ord].freeze
 
   PROTOCOLS = {
     'application/msword' => 'ms-word',
@@ -63,6 +65,9 @@ class DmsfFileRevision < ApplicationRecord
 
   scope :visible, -> { where(deleted: STATUS_ACTIVE) }
   scope :deleted, -> { where(deleted: STATUS_DELETED) }
+  scope :minor_versions, lambda {
+    where.not(minor_version: EMPTY_VERSION_COMPONENTS).where(patch_version: EMPTY_VERSION_COMPONENTS)
+  }
 
   acts_as_customizable
   acts_as_event(
@@ -364,28 +369,19 @@ class DmsfFileRevision < ApplicationRecord
   end
 
   def delete_source_revision
-    sr = source_dmsf_file_revision_id
-    derived_revision = nil
-    DmsfFileRevision.where(source_dmsf_file_revision_id: id)
-                    .order(created_at: :asc, id: :asc).each_with_index do |d, i|
-      # Derived revision without its own file, only for the first descendant
-      derived_revision = d unless d.shared_file.attached? && i.zero?
-      # Replace the source revision
-      d.source_dmsf_file_revision_id = sr
-      sr = d.id # Just in case of another child revision
-      d.save!
+    blob = shared_file.blob
+    DmsfFileRevision.where(source_dmsf_file_revision_id: id).find_each do |child|
+      child.source_dmsf_file_revision_id = source_dmsf_file_revision_id
+      child.shared_file.attach(blob) if blob && !child.shared_file.attached?
+      child.save!
     end
-    return unless shared_file.attached?
+    return unless blob
 
-    if derived_revision
-      # Move the shared file to an unattached derived revision
-      derived_revision.shared_file.attach shared_file.blob
-      shared_file.detach
-    else
-      # Remove the file from Xapian index
-      RemoveFromIndexJob.schedule file.blob.key if file.blob.metadata['xapian'] && RedmineDmsf.xapian_available
-      # Remove the file
-      shared_file.purge if RedmineDmsf.physical_file_delete?
+    ActiveRecord.after_all_transactions_commit do
+      next if blob.attachments.exists?
+
+      RemoveFromIndexJob.schedule(blob.key) if blob.metadata['xapian'] && RedmineDmsf.xapian_available
+      blob.purge_later if RedmineDmsf.physical_file_delete?
     end
   end
 
@@ -450,4 +446,20 @@ class DmsfFileRevision < ApplicationRecord
     dmsf_file.dmsf_folder&.touch time: updated_at
   end
   # rubocop:enable Rails/SkipsModelValidations
+
+  private
+
+  # The parent file is already locked by before_create. Fetch each revision
+  # after deleting its predecessor, as deletion can change its source and attachment.
+  def prune_minor_revisions
+    return unless visible?
+
+    minors = dmsf_file.dmsf_file_revisions.visible.minor_versions
+    excess = minors.count - RedmineDmsf.minor_revision_limit
+    return unless excess.positive?
+
+    minors.reorder(:created_at, :id).limit(excess).pluck(:id).each do |revision_id|
+      DmsfFileRevision.find(revision_id).destroy!
+    end
+  end
 end

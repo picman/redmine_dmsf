@@ -105,7 +105,8 @@ class DmsfFileTest < RedmineDmsf::Test::UnitTest
   end
 
   def test_copy_to_filename
-    @file1.last_revision.update!(onlyoffice_key: 'onlyoffice-copy-source')
+    source = @file1.last_revision
+    source.update!(onlyoffice_key: 'onlyoffice-copy-source') if source.has_attribute?(:onlyoffice_key)
     assert_no_difference '@file1.dmsf_file_revisions.count' do
       new_file = @file1.copy_to_filename(@file1.project, nil, 'new_file.txt')
       assert_not_equal new_file.id, @file1.id
@@ -113,8 +114,11 @@ class DmsfFileTest < RedmineDmsf::Test::UnitTest
       assert_nil @file1.dmsf_folder_id
       assert_not_equal new_file.name, @file1.name
       assert_equal new_file.dmsf_file_revisions.all.size, 1
-      assert_nil new_file.last_revision.onlyoffice_key
-      assert_equal 'onlyoffice-copy-source', @file1.last_revision.reload.onlyoffice_key
+      assert_not_equal source.file.blob.key, new_file.last_revision.file.blob.key
+      if source.has_attribute?(:onlyoffice_key)
+        assert_nil new_file.last_revision.onlyoffice_key
+        assert_equal 'onlyoffice-copy-source', source.reload.onlyoffice_key
+      end
       assert_nil new_file.last_revision.workflow
       assert_nil new_file.last_revision.dmsf_workflow_id
       assert_nil new_file.last_revision.dmsf_workflow_assigned_by_user_id

@@ -463,8 +463,8 @@ it: # Italian strings thx 2 Matteo Arceci!
   note_dmsf_onlyoffice_disable_certificate_verification: Opzione non sicura. Usala solo per test con un certificato autofirmato del Document Server.
   label_dmsf_onlyoffice_editable_extensions: Estensioni modificabili
   note_dmsf_onlyoffice_editable_extensions: Estensioni separate da virgola apribili in modifica. Gli altri formati supportati restano in sola visualizzazione.
-  label_dmsf_onlyoffice_version_type: Incremento versione dopo il salvataggio
-  note_dmsf_onlyoffice_version_type: Una sessione di modifica ONLYOFFICE completata crea una nuova revisione DMSF e incrementa questa parte della versione.
+  label_dmsf_minor_revision_limit: Revisioni minor per documento
+  note_dmsf_minor_revision_limit: ONLYOFFICE salva versioni minor. Alla creazione di una revisione, DMSF elimina le minor più vecchie oltre il limite e conserva tutte le major.
   label_dmsf_onlyoffice_token_ttl: Durata token editor (secondi)
   note_dmsf_onlyoffice_token_ttl: Validità degli URL firmati di download e callback, da 300 secondi a 7 giorni.
   comment_dmsf_onlyoffice_revision: Salvato da ONLYOFFICE

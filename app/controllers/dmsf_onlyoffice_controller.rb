@@ -208,10 +208,12 @@ class DmsfOnlyofficeController < ApplicationController
     raise RedmineDmsf::OnlyOffice::InvalidToken, 'The ONLYOFFICE session is view-only' unless claims['mode'] == 'edit'
 
     file = DmsfFile.visible.find(claims.fetch('file_id'))
-    source = DmsfFileRevision.visible.find(claims.fetch('revision_id'))
+    key = claims.fetch('key')
+    source = file.dmsf_file_revisions.visible.find_by(id: claims.fetch('revision_id'))
+    return if saved_callback?(file, key)
+    raise ActiveRecord::RecordNotFound unless source
+
     user = token_user(claims)
-    raise ActiveRecord::RecordNotFound unless source.dmsf_file_id == file.id
-    return if file.dmsf_file_revisions.exists?(onlyoffice_key: claims.fetch('key'))
     raise RedmineDmsf::OnlyOffice::Error, 'Missing callback file URL' if body['url'].blank?
 
     User.current = user
@@ -230,6 +232,7 @@ class DmsfOnlyofficeController < ApplicationController
                      Redmine::MimeType.of(filename).presence || 'application/octet-stream'
                    end
     blob = ActiveStorage::Blob.create_after_unfurling!(
+      key: "#{Digest::SHA256.hexdigest(key)}-#{ActiveStorage::Blob.generate_unique_secure_token}",
       io: tempfile, filename: filename, content_type: content_type, identify: false
     )
     blob.upload_without_unfurling(tempfile)
@@ -237,7 +240,7 @@ class DmsfOnlyofficeController < ApplicationController
 
     DmsfFile.transaction do
       file = DmsfFile.visible.lock.find(file.id)
-      next if file.dmsf_file_revisions.exists?(onlyoffice_key: claims.fetch('key'))
+      next if saved_callback?(file, key)
 
       user = token_user(claims).reload
       User.current = user
@@ -263,21 +266,12 @@ class DmsfOnlyofficeController < ApplicationController
       revision.user = user
       revision.source_revision = source
       revision.name = filename
-      revision.onlyoffice_key = claims.fetch('key')
       revision.comment = I18n.with_locale(user.language.presence || I18n.default_locale) do
         I18n.t(:comment_dmsf_onlyoffice_revision)
       end
       revision.reset_workflow
-      version_component = RedmineDmsf.onlyoffice_version_constant
-      if version_component == DmsfFileRevision::PATCH_VERSION && revision.minor_version.nil?
-        revision.minor_version = 0
-        revision.increase_version(version_component)
-      elsif version_component == DmsfFileRevision::MINOR_VERSION && revision.minor_version.nil?
-        revision.minor_version = 1
-        revision.patch_version = nil
-      else
-        revision.increase_version(version_component)
-      end
+      revision.minor_version = [source.minor_version.to_i, 0].max + 1
+      revision.patch_version = nil
       revision.size = blob.byte_size
       revision.shared_file.attach(blob)
 
@@ -302,14 +296,20 @@ class DmsfOnlyofficeController < ApplicationController
     rescue StandardError => e
       Rails.logger.error "Could not send ONLYOFFICE update notifications: #{e.message}"
     end
-  rescue ActiveRecord::RecordNotUnique
-    raise unless DmsfFileRevision.exists?(dmsf_file_id: claims['file_id'], onlyoffice_key: claims['key'])
-
-    Rails.logger.info "Ignoring duplicate ONLYOFFICE callback for #{claims['key']}"
   ensure
     User.current = previous_user
     tempfile&.close!
     purge_unattached_blob(blob)
+  end
+
+  # Concurrent downloads get distinct blob keys. Only an attachment published
+  # under the parent file lock acknowledges the callback, even if its source was pruned.
+  def saved_callback?(file, key)
+    revisions = file.dmsf_file_revisions
+    return true if DmsfFileRevision.column_names.include?('onlyoffice_key') && revisions.exists?(onlyoffice_key: key)
+
+    revisions.joins(:shared_file_blob)
+             .exists?(['active_storage_blobs.key LIKE ?', "#{Digest::SHA256.hexdigest(key)}-%"])
   end
 
   def callback_filename(body, source)

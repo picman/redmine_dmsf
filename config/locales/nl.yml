@@ -469,8 +469,8 @@ nl:
   note_dmsf_onlyoffice_disable_certificate_verification: Insecure. Use only for testing with a self-signed Document Server certificate.
   label_dmsf_onlyoffice_editable_extensions: Editable extensions
   note_dmsf_onlyoffice_editable_extensions: Comma-separated extensions that may be opened in edit mode. All other supported formats are view-only.
-  label_dmsf_onlyoffice_version_type: Version increment after save
-  note_dmsf_onlyoffice_version_type: A completed ONLYOFFICE editing session creates a new DMSF revision and increments this version component.
+  label_dmsf_minor_revision_limit: Kleine versies per document
+  note_dmsf_minor_revision_limit: ONLYOFFICE slaat kleine versies op. Bij een nieuwe revisie verwijdert DMSF de oudste kleine versies boven de limiet en behoudt het alle hoofdversies.
   label_dmsf_onlyoffice_token_ttl: Editor token lifetime (seconds)
   note_dmsf_onlyoffice_token_ttl: Validity of signed download and callback URLs, from 300 seconds to 7 days.
   comment_dmsf_onlyoffice_revision: Saved from ONLYOFFICE

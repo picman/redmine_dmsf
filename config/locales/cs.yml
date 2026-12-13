@@ -469,8 +469,8 @@ cs:
   note_dmsf_onlyoffice_disable_certificate_verification: Není bezpečné. Použij pouze pro testování se 'self-signed' certifikátem dokument serveru.
   label_dmsf_onlyoffice_editable_extensions: Editovatelné přípony
   note_dmsf_onlyoffice_editable_extensions: Přípony souborů oddělené čárkou, keré bude možné upravovat pomocí ONLYOFFICE. Ostatní podporované formáty umožní pouze náhled.
-  label_dmsf_onlyoffice_version_type: Verze, která se bude zvyšovat po uložení
-  note_dmsf_onlyoffice_version_type: Úspěšně dokončená úprava v ONLYOFFICE vytvoří při uložení novou revizi dokumentu editing a zvýší jeho příslušnou verzi.
+  label_dmsf_minor_revision_limit: Počet vedlejších verzí dokumentu
+  note_dmsf_minor_revision_limit: ONLYOFFICE ukládá vedlejší verze. Při vytvoření revize DMSF odstraní nejstarší vedlejší verze nad limit a zachová všechny hlavní verze.
   label_dmsf_onlyoffice_token_ttl: Životnost tokenu editoru (sekund)
   note_dmsf_onlyoffice_token_ttl: Platnost URL pro ztažení a zpětné volání, 300 sekund až 7 dní.
   comment_dmsf_onlyoffice_revision: Upraveno v ONLYOFFICE

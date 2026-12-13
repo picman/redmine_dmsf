@@ -44,8 +44,8 @@ class OnlyOfficeLocalesTest < Minitest::Test
     note_dmsf_onlyoffice_disable_certificate_verification
     label_dmsf_onlyoffice_editable_extensions
     note_dmsf_onlyoffice_editable_extensions
-    label_dmsf_onlyoffice_version_type
-    note_dmsf_onlyoffice_version_type
+    label_dmsf_minor_revision_limit
+    note_dmsf_minor_revision_limit
     label_dmsf_onlyoffice_token_ttl
     note_dmsf_onlyoffice_token_ttl
     comment_dmsf_onlyoffice_revision
