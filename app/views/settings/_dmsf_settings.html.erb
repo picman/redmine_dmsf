@@ -220,14 +220,10 @@
 </p>
 
 <p>
-  <%= content_tag :label, l(:label_dmsf_onlyoffice_version_type) %>
-  <%= select_tag 'settings[dmsf_onlyoffice_version_type]',
-                 options_for_select([
-                                      [l(:option_version_patch), 'patch'],
-                                      [l(:option_version_minor), 'minor'],
-                                      [l(:option_version_major), 'major']
-                                    ], RedmineDmsf.onlyoffice_version_type) %>
-  <em class="info"><%= l(:note_dmsf_onlyoffice_version_type) %></em>
+  <%= label_tag 'settings_dmsf_minor_revision_limit', l(:label_dmsf_minor_revision_limit) %>
+  <%= number_field_tag 'settings[dmsf_minor_revision_limit]', RedmineDmsf.minor_revision_limit,
+                       min: 1, step: 1, required: true %>
+  <em class="info"><%= l(:note_dmsf_minor_revision_limit) %></em>
 </p>
 
 <p>

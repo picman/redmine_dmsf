@@ -158,12 +158,6 @@ Configure the integration in **Administration → Plugins → DMSF → Configure
 * If the official `onlyoffice_redmine` plugin is installed, DMSF can reuse its server, JWT, internal URL, and TLS settings.
 * Leave `office_bin` empty when LibreOffice PDF previews are no longer required.
 
-After installing, don't forget to run the plugin migration so the callback can record an idempotency key for each saved DMSF revision:
-
-```
-RAILS_ENV=production bundle exec rake redmine:plugins:migrate NAME=redmine_dmsf
-```
-
 The Document Server must be able to download signed DMSF URLs and POST callbacks to Redmine. Redmine must be able to
 download the saved file URL returned by the Document Server.
 
@@ -174,10 +168,13 @@ If a newer DMSF revision or a change to the source content is detected at save t
 Current permissions and DMSF locks are checked again before publishing. Edited bytes are uploaded to Active Storage
 before the revision is committed, and a supported format change updates the new revision's filename and content type.
 
-The integration uses one controller and four endpoints, with no additional ONLYOFFICE models or tables.
-The existing `onlyoffice_key` column and unique index on DMSF revisions provide callback deduplication.
-Recovery dashboards, force-save snapshots, document templates, embedded history and revision retention are outside
-this minimal integration.
+ONLYOFFICE always creates a minor revision (for example, 2.0 becomes 2.1). Create major versions in Redmine.
+In **Administration → Plugins → DMSF → Configure**, set **Minor revisions per document** to a positive integer
+(default 100). When a revision is created, DMSF permanently removes the oldest excess minor revisions of that
+document across all major versions. Major revisions and separate patch revisions are retained.
+
+The callback identifies completed saves using the attached Active Storage blob key and the DMSF file lock.
+The integration works with the standard DMSF schema.
 
 When switching from the extended implementation, finish all open editing sessions first. The complete extended
 version is preserved on the `onlyoffice-with-more-options` branch. Existing auxiliary tables, recovery files and

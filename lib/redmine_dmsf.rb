@@ -19,6 +19,8 @@
 
 # Main module
 module RedmineDmsf
+  DEFAULT_MINOR_REVISION_LIMIT = 100
+
   # Return true if the given gem is installed
   def self.lib_available?(path)
     require path
@@ -252,17 +254,9 @@ module RedmineDmsf
       extensions.presence || RedmineDmsf::OnlyOffice::DEFAULT_EDITABLE_EXTENSIONS
     end
 
-    def onlyoffice_version_type
-      value = Setting.plugin_redmine_dmsf['dmsf_onlyoffice_version_type'].to_s
-      %w[patch minor major].include?(value) ? value : 'minor'
-    end
-
-    def onlyoffice_version_constant
-      case onlyoffice_version_type
-      when 'patch' then DmsfFileRevision::PATCH_VERSION
-      when 'major' then DmsfFileRevision::MAJOR_VERSION
-      else DmsfFileRevision::MINOR_VERSION
-      end
+    def minor_revision_limit
+      value = Integer(Setting.plugin_redmine_dmsf['dmsf_minor_revision_limit'].to_s, 10, exception: false)
+      value&.positive? ? value : DEFAULT_MINOR_REVISION_LIMIT
     end
 
     def onlyoffice_token_ttl

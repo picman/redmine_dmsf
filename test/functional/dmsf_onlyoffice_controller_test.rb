@@ -35,7 +35,6 @@ class DmsfOnlyofficeControllerTest < RedmineDmsf::Test::TestCase
     RedmineDmsf.stubs(:onlyoffice_jwt_header).returns('Authorization')
     RedmineDmsf.stubs(:onlyoffice_token_ttl).returns(3600)
     RedmineDmsf.stubs(:onlyoffice_editable_extensions).returns(%w[txt docx])
-    RedmineDmsf.stubs(:onlyoffice_version_constant).returns(DmsfFileRevision::MINOR_VERSION)
     DmsfMailer.stubs(:deliver_files_updated)
     @callback_token = storage_token('callback')
   end
@@ -119,7 +118,8 @@ class DmsfOnlyofficeControllerTest < RedmineDmsf::Test::TestCase
     end
     assert_callback_error 0
 
-    saved = DmsfFileRevision.find_by!(onlyoffice_key: @key)
+    saved = @file1.dmsf_file_revisions.visible.first
+    assert_equal '1.1', saved.version
     assert_equal @revision.id, saved.source_revision.id
     assert_equal @jsmith.id, saved.user_id
     assert_equal @revision.title, saved.title
@@ -142,6 +142,21 @@ class DmsfOnlyofficeControllerTest < RedmineDmsf::Test::TestCase
     assert_callback_error 0
   end
 
+  def test_duplicate_callback_after_pruning_the_source_minor
+    RedmineDmsf.stubs(:minor_revision_limit).returns(1)
+    @revision.update!(minor_version: 999)
+    stub_edited_document
+    post_callback(status: 2)
+    assert_callback_error 0
+    assert_equal '1.1000', @file1.dmsf_file_revisions.visible.first.version
+    assert_not DmsfFileRevision.exists?(@revision.id)
+
+    assert_no_difference 'DmsfFileRevision.count' do
+      post_callback(status: 2)
+    end
+    assert_callback_error 0
+  end
+
   def test_storage_failure_does_not_publish_and_the_callback_can_be_retried
     original_content = @revision.file.download
     service = ActiveStorage::Blob.service
@@ -152,7 +167,7 @@ class DmsfOnlyofficeControllerTest < RedmineDmsf::Test::TestCase
       post_callback(status: 2)
     end
     assert_callback_error 1
-    assert_nil DmsfFileRevision.find_by(onlyoffice_key: @key)
+    assert_equal @revision, @file1.dmsf_file_revisions.visible.first
     assert_equal original_content, @revision.reload.file.download
 
     service.unstub(:upload)
@@ -161,7 +176,7 @@ class DmsfOnlyofficeControllerTest < RedmineDmsf::Test::TestCase
       post_callback(status: 2)
     end
     assert_callback_error 0
-    assert_equal 'Edited by ONLYOFFICE', DmsfFileRevision.find_by!(onlyoffice_key: @key).file.download
+    assert_equal 'Edited by ONLYOFFICE', @file1.dmsf_file_revisions.visible.first.file.download
     assert_equal original_content, @revision.reload.file.download
   end
 
@@ -172,7 +187,7 @@ class DmsfOnlyofficeControllerTest < RedmineDmsf::Test::TestCase
     end
     assert_callback_error 0
 
-    saved = DmsfFileRevision.find_by!(onlyoffice_key: @key)
+    saved = @file1.dmsf_file_revisions.visible.first
     assert_equal 'test.docx', saved.name
     assert_equal 'test.docx', saved.file.blob.filename.to_s
     assert_equal 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', saved.content_type
@@ -253,7 +268,7 @@ class DmsfOnlyofficeControllerTest < RedmineDmsf::Test::TestCase
       post_callback(status: 2)
     end
     assert_callback_error 1
-    assert_nil DmsfFileRevision.find_by(onlyoffice_key: @key)
+    assert_equal newer, @file1.dmsf_file_revisions.visible.first
   end
 
   def test_callback_rejects_source_content_replaced_without_a_new_revision
@@ -268,7 +283,7 @@ class DmsfOnlyofficeControllerTest < RedmineDmsf::Test::TestCase
       post_callback(status: 2)
     end
     assert_callback_error 1
-    assert_nil DmsfFileRevision.find_by(onlyoffice_key: @key)
+    assert_equal @revision, @file1.dmsf_file_revisions.visible.first
     assert_equal 'Replaced by WebDAV', @revision.reload.file.download
   end
 

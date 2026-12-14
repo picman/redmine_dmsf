@@ -66,7 +66,7 @@ Redmine::Plugin.register :redmine_dmsf do
              'dmsf_onlyoffice_jwt_header' => 'Authorization',
              'dmsf_onlyoffice_disable_certificate_verification' => '0',
              'dmsf_onlyoffice_editable_extensions' => RedmineDmsf::OnlyOffice::DEFAULT_EDITABLE_EXTENSIONS.join(','),
-             'dmsf_onlyoffice_version_type' => 'minor',
+             'dmsf_minor_revision_limit' => RedmineDmsf::DEFAULT_MINOR_REVISION_LIMIT,
              'dmsf_onlyoffice_token_ttl' => 86_400,
              'dmsf_global_menu_disabled' => '0',
              'dmsf_default_query' => '0',

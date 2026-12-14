@@ -467,8 +467,8 @@ ko:
   note_dmsf_onlyoffice_disable_certificate_verification: Insecure. Use only for testing with a self-signed Document Server certificate.
   label_dmsf_onlyoffice_editable_extensions: Editable extensions
   note_dmsf_onlyoffice_editable_extensions: Comma-separated extensions that may be opened in edit mode. All other supported formats are view-only.
-  label_dmsf_onlyoffice_version_type: Version increment after save
-  note_dmsf_onlyoffice_version_type: A completed ONLYOFFICE editing session creates a new DMSF revision and increments this version component.
+  label_dmsf_minor_revision_limit: 문서별 마이너 버전 수
+  note_dmsf_minor_revision_limit: ONLYOFFICE는 마이너 버전을 저장합니다. 새 리비전을 만들면 DMSF는 한도를 초과한 가장 오래된 마이너 버전을 삭제하고 모든 메이저 버전을 유지합니다.
   label_dmsf_onlyoffice_token_ttl: Editor token lifetime (seconds)
   note_dmsf_onlyoffice_token_ttl: Validity of signed download and callback URLs, from 300 seconds to 7 days.
   comment_dmsf_onlyoffice_revision: Saved from ONLYOFFICE
