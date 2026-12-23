@@ -128,8 +128,7 @@ Redmine::AccessControl.map do |map|
                     {
                       dmsf_files: %i[create_revision lock unlock delete_revision obsolete_revision notify_activate
                                      notify_deactivate restore],
-                      dmsf_upload: %i[upload_files upload commit_files commit delete_dmsf_attachment
-                                      delete_dmsf_link_attachment multi_upload],
+                      dmsf_upload: %i[upload_files upload commit_files commit multi_upload],
                       dmsf_links: %i[new create destroy restore autocomplete_for_project autocomplete_for_folder],
                       dmsf_context_menus: [:dmsf]
                     }

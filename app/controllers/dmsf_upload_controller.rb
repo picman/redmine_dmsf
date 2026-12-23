@@ -21,11 +21,11 @@
 class DmsfUploadController < ApplicationController
   menu_item :dmsf
 
-  before_action :find_project, except: %i[upload delete_dmsf_attachment delete_dmsf_link_attachment]
-  before_action :authorize, except: %i[upload delete_dmsf_attachment delete_dmsf_link_attachment]
-  before_action :authorize_global, only: %i[upload delete_dmsf_attachment delete_dmsf_link_attachment]
-  before_action :find_folder, except: %i[upload commit delete_dmsf_attachment delete_dmsf_link_attachment]
-  before_action :permissions?, except: %i[upload commit delete_dmsf_attachment delete_dmsf_link_attachment]
+  before_action :find_project, except: %i[upload]
+  before_action :authorize, except: %i[upload]
+  before_action :authorize_global, only: %i[upload]
+  before_action :find_folder, except: %i[upload commit]
+  before_action :permissions?, except: %i[upload commit]
 
   helper :custom_fields
   helper :dmsf_workflows
@@ -111,20 +111,6 @@ class DmsfUploadController < ApplicationController
       uploaded_file[:mime_type] = upload.mime_type
     end
     commit_files_internal uploaded_files
-  rescue ActiveRecord::RecordNotFound
-    render_404
-  end
-
-  def delete_dmsf_attachment
-    attachment = Attachment.find(params[:id])
-    attachment.destroy
-  rescue ActiveRecord::RecordNotFound
-    render_404
-  end
-
-  def delete_dmsf_link_attachment
-    link = DmsfLink.find(params[:id])
-    link.destroy
   rescue ActiveRecord::RecordNotFound
     render_404
   end
