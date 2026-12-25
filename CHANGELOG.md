@@ -1,8 +1,14 @@
 Changelog for Redmine DMSF
 ==========================
 
-5.2.1 *????-??-??*
+5.2.1 *2026-12-25*
 ------------------
+    
+    Security enhancement
+
+* New: #62 - Remove stale links
+* New: #60 - Improvement of permission and mime type check of pdf export
+* Bug: #59 - Deleting a shared source revision breaks other dependent revisions in DMSF 5.2.0
 
 5.2.0 *2026-10-07*
 ------------------
