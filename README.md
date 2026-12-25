@@ -286,6 +286,13 @@ instance is stopped.
           rake redmine:dmsf_prune_trash_bins RAILS_ENV="production"
           rake redmine:dmsf_prune_trash_bins age=30 RAILS_ENV="production"
 
+    V) To remove stale links
+    
+        * Remove container links older than 1 day never assigned to an issue
+
+        Example:
+          rake redmine:dmsf_prune_unassigned_links RAILS_ENV="production"
+
 ### WebDAV
 
 In order to enable WebDAV module, it is necessary to put the following code into your 

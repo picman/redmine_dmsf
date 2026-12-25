@@ -164,4 +164,8 @@ class DmsfLink < ApplicationRecord
   def self.prune(timestamp)
     DmsfLink.deleted.where(updated_at: ..timestamp).destroy_all
   end
+
+  def self.prune_unassigned
+    DmsfLink.where('created_at < ? AND project_id = -1', 1.day.ago).destroy_all
+  end
 end

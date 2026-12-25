@@ -267,4 +267,17 @@ class DmsfLinksTest < RedmineDmsf::Test::UnitTest
     # to_i - exclude milliseconds (Postgres and SQLite)
     assert_equal @file_link2.dmsf_folder.reload.updated_at.to_i, @file_link2.updated_at.to_i
   end
+
+  def test_prune_unassigned
+    link = DmsfLink.create!(target_project_id: @project1.id, target_id: @file1.id, name: 'Unassigned link',
+                            target_type: 'DmsfFile', project_id: -1)
+    assert_difference 'DmsfLink.count', -0 do
+      DmsfLink.prune_unassigned
+    end
+    link.created_at = 2.days.ago
+    assert link.save
+    assert_difference 'DmsfLink.count', -1 do
+      DmsfLink.prune_unassigned
+    end
+  end
 end
