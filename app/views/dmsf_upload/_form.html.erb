@@ -33,7 +33,6 @@
         <%= text_field_tag("dmsf_attachments[p#{i}][filename]", attachment.filename,
                            class: 'filename icon icon-attachment readonly') %>
         <%= link_to sprite_icon('del', l(:button_delete), icon_only: true),
-                    dmsf_attachment_path(attachment, attachment_id: "p#{i}", format: 'js'),
                     method: 'delete', remote: true, title: l(:button_delete),
                     class: 'remove-upload icon-only icon-del' %>
         <% wf = container.saved_dmsf_attachments_wfs[attachment.id] %>

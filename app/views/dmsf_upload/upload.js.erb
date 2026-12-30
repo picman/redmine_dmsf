@@ -26,8 +26,7 @@ $('<input>', { type: 'hidden', name: 'dmsf_attachments[<%= j params[:attachment_
 fileSpan.find('a.dmsf-remove-upload')
   .attr({
     "data-remote": true,
-    "data-method": 'delete',
-    href: '<%= j dmsf_attachment_path(@attachment, attachment_id: params[:attachment_id], format: 'js') %>'
+    "data-method": 'delete'
   })
   .off('click');
 <% end %>
